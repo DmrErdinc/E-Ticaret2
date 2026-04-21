@@ -408,7 +408,7 @@ Bu proje özel bir projedir. Tüm hakları saklıdır.
 
 ## 📞 İletişim
 
-Sorularınız için: [iletisim@hiera.com](mailto:iletisim@hiera.com)
+Sorularınız için: [eraydemir300@gmail.com](mailto:eraydemir300@gmail.com)
 
 ## 🙏 Teşekkürler
 

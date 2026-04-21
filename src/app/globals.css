@@ -1,0 +1,341 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================
+   GOOGLE FONTS
+   ============================================= */
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap");
+
+/* =============================================
+   CSS CUSTOM PROPERTIES (Design Tokens)
+   ============================================= */
+@layer base {
+  :root {
+    /* shadcn/ui HSL variables */
+    --background: 40 30% 99%;
+    --foreground: 340 50% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 340 50% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 340 50% 8%;
+    --primary: 340 42% 35%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 40% 96%;
+    --secondary-foreground: 340 30% 20%;
+    --muted: 40 30% 96%;
+    --muted-foreground: 340 15% 50%;
+    --accent: 340 30% 93%;
+    --accent-foreground: 340 50% 20%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 340 20% 90%;
+    --input: 340 20% 90%;
+    --ring: 340 42% 35%;
+    --radius: 0.5rem;
+
+    /* HİERA brand tokens */
+    --HİERA-primary: hsl(340, 42%, 35%);
+    --HİERA-primary-light: hsl(340, 55%, 93%);
+    --HİERA-gold: hsl(43, 62%, 58%);
+    --HİERA-cream: hsl(40, 50%, 97%);
+    --HİERA-dark: hsl(340, 50%, 10%);
+    --HİERA-text: hsl(340, 20%, 25%);
+    --HİERA-text-muted: hsl(340, 10%, 55%);
+  }
+
+  * {
+    @apply border-border;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+    line-height: 1.2;
+  }
+}
+
+/* =============================================
+   CUSTOM UTILITIES
+   ============================================= */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .font-display {
+    font-family: var(--font-cormorant), Georgia, serif;
+  }
+
+  .font-sans {
+    font-family: var(--font-inter), system-ui, sans-serif;
+  }
+
+  /* Premium gradient text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      135deg,
+      hsl(340, 42%, 35%) 0%,
+      hsl(340, 52%, 55%) 50%,
+      hsl(43, 62%, 58%) 100%
+    );
+  }
+
+  /* Glassmorphism */
+  .glass {
+    @apply backdrop-blur-md bg-white/80 border border-white/20 shadow-lg;
+  }
+
+  .glass-dark {
+    @apply backdrop-blur-md bg-black/40 border border-white/10;
+  }
+
+  /* Hover lift */
+  .hover-lift {
+    @apply transition-transform duration-300 hover:-translate-y-1;
+  }
+
+  /* Premium button */
+  .btn-HİERA {
+    @apply inline-flex items-center justify-center px-8 py-3 text-sm font-medium tracking-widest uppercase text-white transition-all duration-300;
+    background: linear-gradient(
+      135deg,
+      hsl(340, 42%, 35%),
+      hsl(340, 52%, 42%)
+    );
+    border: 1px solid transparent;
+  }
+
+  .btn-HİERA:hover {
+    background: linear-gradient(
+      135deg,
+      hsl(340, 52%, 42%),
+      hsl(340, 62%, 50%)
+    );
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px hsla(340, 42%, 35%, 0.3);
+  }
+
+  .btn-HİERA-outline {
+    @apply inline-flex items-center justify-center px-8 py-3 text-sm font-medium tracking-widest uppercase transition-all duration-300;
+    background: transparent;
+    border: 1px solid hsl(340, 42%, 35%);
+    color: hsl(340, 42%, 35%);
+  }
+
+  .btn-HİERA-outline:hover {
+    background: hsl(340, 42%, 35%);
+    color: white;
+    transform: translateY(-1px);
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(40, 30%, 96%) 25%,
+      hsl(40, 30%, 92%) 50%,
+      hsl(40, 30%, 96%) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  /* Product card hover */
+  .product-card {
+    @apply relative overflow-hidden transition-all duration-500;
+  }
+
+  .product-card:hover {
+    box-shadow: 0 20px 60px hsla(340, 30%, 20%, 0.12);
+    transform: translateY(-4px);
+  }
+
+  /* Elegant divider */
+  .divider-elegant {
+    @apply flex items-center gap-4 text-muted-foreground text-xs uppercase tracking-widest;
+  }
+
+  .divider-elegant::before,
+  .divider-elegant::after {
+    content: "";
+    @apply flex-1 h-px bg-border;
+  }
+
+  /* Section heading style */
+  .section-title {
+    @apply font-display text-3xl md:text-4xl font-light text-center;
+    color: var(--foreground);
+  }
+
+  .section-subtitle {
+    @apply text-sm text-muted-foreground tracking-widest uppercase text-center mt-2;
+  }
+
+  /* Scrollbar stilize */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: hsl(40, 30%, 96%);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(340, 30%, 70%);
+    border-radius: 2px;
+  }
+
+  /* Badge premium */
+  .badge-new {
+    @apply absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-medium tracking-wider uppercase;
+    background: hsl(340, 42%, 35%);
+    color: white;
+    letter-spacing: 0.1em;
+  }
+
+  .badge-sale {
+    @apply absolute top-3 right-3 z-10 px-2.5 py-1 text-xs font-medium tracking-wider uppercase;
+    background: hsl(0, 72%, 51%);
+    color: white;
+  }
+
+  .badge-bestseller {
+    @apply absolute top-3 left-3 z-10 px-2.5 py-1 text-xs font-medium tracking-wider uppercase;
+    background: hsl(43, 62%, 42%);
+    color: white;
+  }
+
+  /* Hide scrollbar */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* =============================================
+   COMPONENT-LEVEL STYLES
+   ============================================= */
+@layer components {
+  /* Announcement bar */
+  .announcement-bar {
+    @apply w-full py-2.5 text-center text-xs font-medium tracking-widest;
+  }
+
+  /* Navigation link */
+  .nav-link {
+    @apply relative text-sm font-medium tracking-wide text-foreground/80 transition-colors hover:text-foreground;
+  }
+
+  .nav-link::after {
+    content: "";
+    @apply absolute bottom-0 left-0 h-px w-0 transition-all duration-300;
+    background: var(--HİERA-primary);
+  }
+
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    @apply w-full;
+  }
+
+  /* Admin sidebar */
+  .admin-sidebar-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200;
+    color: hsl(340, 15%, 45%);
+  }
+
+  .admin-sidebar-link:hover {
+    background: hsl(340, 30%, 96%);
+    color: hsl(340, 42%, 35%);
+  }
+
+  .admin-sidebar-link.active {
+    background: hsl(340, 30%, 93%);
+    color: hsl(340, 42%, 35%);
+    font-weight: 600;
+  }
+
+  /* Form input elegant */
+  .input-elegant {
+    @apply w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm outline-none transition-colors focus:border-primary;
+  }
+
+  /* Price display */
+  .price-current {
+    @apply text-lg font-semibold;
+    color: var(--HİERA-primary);
+  }
+
+  .price-original {
+    @apply text-sm text-muted-foreground line-through;
+  }
+
+  .price-discount {
+    @apply text-sm font-medium;
+    color: hsl(0, 72%, 51%);
+  }
+}
+
+/* =============================================
+   ANIMATIONS
+   ============================================= */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s ease-out;
+}
+
+/* =============================================
+   PRTINT STYLES
+   ============================================= */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

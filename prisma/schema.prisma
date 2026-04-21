@@ -1,0 +1,845 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================
+// AUTH — Auth.js v5 uyumlu tablolar
+// =============================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?   // credentials login için
+  phone         String?
+  role          UserRole  @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  addresses     Address[]
+  orders        Order[]
+  wishlist      Wishlist[]
+  cart          Cart?
+  auditLogs     AuditLog[]
+  couponUsages  CouponUsage[]
+  verificationTokens VerificationToken[]
+  notificationPreferences Json?
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  identifier String    // email
+  type       TokenType @default(EMAIL_VERIFICATION)
+  expires    DateTime
+  userId     String?
+  createdAt  DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("verification_tokens")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  CUSTOMER
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// =============================================
+// TÜRKİYE ADRES SİSTEMİ
+// =============================================
+
+model Province {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  code      String?    @unique // plaka kodu
+  createdAt DateTime   @default(now())
+
+  districts  District[]
+  addresses  Address[]
+
+  @@map("provinces")
+}
+
+model District {
+  id         Int           @id @default(autoincrement())
+  name       String
+  provinceId Int
+  createdAt  DateTime      @default(now())
+
+  province      Province       @relation(fields: [provinceId], references: [id])
+  neighborhoods Neighborhood[]
+  addresses     Address[]
+
+  @@unique([name, provinceId])
+  @@map("districts")
+}
+
+model Neighborhood {
+  id         Int      @id @default(autoincrement())
+  name       String
+  districtId Int
+  postCode   String?
+  createdAt  DateTime @default(now())
+
+  district  District  @relation(fields: [districtId], references: [id])
+  addresses Address[]
+
+  @@unique([name, districtId])
+  @@map("neighborhoods")
+}
+
+model Address {
+  id               String   @id @default(cuid())
+  userId           String
+  title            String   // Ev, İş, vb.
+  firstName        String
+  lastName         String
+  phone            String
+  provinceId       Int
+  districtId       Int
+  neighborhoodId   Int?
+  street           String
+  buildingNo       String
+  apartmentNo      String?
+  postalCode       String?
+  addressDetail    String?  // adres tarifi
+  isDefault        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  province     Province      @relation(fields: [provinceId], references: [id])
+  district     District      @relation(fields: [districtId], references: [id])
+  neighborhood Neighborhood? @relation(fields: [neighborhoodId], references: [id])
+
+  shippingOrders Order[] @relation("ShippingAddress")
+  billingOrders  Order[] @relation("BillingAddress")
+
+  @@map("addresses")
+}
+
+// =============================================
+// ÜRÜN KATEGORİ VE MARKA
+// =============================================
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  image       String?
+  imageAlt    String?
+  parentId    String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  metaTitle   String?
+  metaDesc    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  parent      Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  products    Product[]
+  banners     Banner[]
+  coupons     CouponCategory[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  logo        String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products Product[]
+
+  @@map("brands")
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+
+  products ProductTag[]
+
+  @@map("tags")
+}
+
+// =============================================
+// ÜRÜN
+// =============================================
+
+model Product {
+  id                String    @id @default(cuid())
+  name              String
+  slug              String    @unique
+  shortDescription  String?   @db.Text
+  description       String?   @db.Text
+  technicalDetails  String?   @db.Text
+  sku               String?   @unique
+  barcode           String?
+  brandId           String?
+  categoryId        String?
+  price             Decimal   @db.Decimal(10, 2)
+  discountPrice     Decimal?  @db.Decimal(10, 2)
+  costPrice         Decimal?  @db.Decimal(10, 2) // sadece admin görsün
+  stock             Int       @default(0)
+  lowStockLimit     Int       @default(5)
+  coverImageId      String?
+  isActive          Boolean   @default(true)
+  isFeatured        Boolean   @default(false)
+  isNew             Boolean   @default(false)
+  isBestSeller      Boolean   @default(false)
+  hasVariants       Boolean   @default(false)
+  shippingNote      String?
+  estimatedDelivery String?
+  metaTitle         String?
+  metaDesc          String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  brand     Brand?    @relation(fields: [brandId], references: [id])
+  category  Category? @relation(fields: [categoryId], references: [id])
+  images    ProductImage[]
+  variants  ProductVariant[]
+  tags      ProductTag[]
+  links     ProductLink[]
+  wishlist  Wishlist[]
+  cartItems CartItem[]
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  mediaId   String?  // Medya kütüphanesinden / dosyadan yüklenince dolu olur
+  url       String
+  thumbUrl  String?
+  altText   String?
+  isCover   Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media   Media?  @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@map("product_images")
+}
+
+model ProductTag {
+  productId String
+  tagId     String
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([productId, tagId])
+  @@map("product_tags")
+}
+
+model ProductLink {
+  id        String   @id @default(cuid())
+  productId String
+  title     String
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_links")
+}
+
+model ProductVariant {
+  id            String   @id @default(cuid())
+  productId     String
+  sku           String?  @unique
+  name          String   // örn: "M / Kırmızı"
+  size          String?
+  color         String?
+  colorHex      String?
+  number        String?  // ayakkabı numarası
+  imageId       String?  // ilgili ürün görseli
+  priceDiff     Decimal  @default(0) @db.Decimal(10, 2) // ana fiyata eklenen fark
+  stock         Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  orderItems OrderItem[]
+
+  @@map("product_variants")
+}
+
+// =============================================
+// SEPet
+// =============================================
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String?    @unique
+  sessionId String?    @unique // misafir sepeti
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  variantId String?
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id])
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@unique([cartId, productId, variantId])
+  @@map("cart_items")
+}
+
+// =============================================
+// FAVORİLER
+// =============================================
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@map("wishlists")
+}
+
+// =============================================
+// KUPON
+// =============================================
+
+model Coupon {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  description     String?
+  discountType    DiscountType
+  discountValue   Decimal      @db.Decimal(10, 2)
+  minOrderAmount  Decimal?     @db.Decimal(10, 2)
+  maxUsage        Int?
+  currentUsage    Int          @default(0)
+  isPublic        Boolean      @default(true)
+  isActive        Boolean      @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  usages     CouponUsage[]
+  categories CouponCategory[]
+  orders     Order[]
+
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  orderId   String?
+  usedAt    DateTime @default(now())
+
+  coupon Coupon  @relation(fields: [couponId], references: [id])
+  user   User    @relation(fields: [userId], references: [id])
+  order  Order?  @relation(fields: [orderId], references: [id])
+
+  @@map("coupon_usages")
+}
+
+model CouponCategory {
+  couponId   String
+  categoryId String
+
+  coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, categoryId])
+  @@map("coupon_categories")
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+// =============================================
+// SİPARİŞ
+// =============================================
+
+model Order {
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique
+  userId              String?
+  guestEmail          String?
+  shippingAddressId   String?
+  billingAddressId    String?
+  shippingAddressJson Json?         // sipariş anındaki adres snapshot'ı
+  billingAddressJson  Json?
+  status              OrderStatus   @default(PENDING)
+  paymentStatus       PaymentStatus @default(UNPAID)
+  paymentMethod       PaymentMethod
+  couponId            String?
+  couponCode          String?
+  subtotal            Decimal       @db.Decimal(10, 2)
+  discountAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  shippingAmount      Decimal       @default(0) @db.Decimal(10, 2)
+  codAmount           Decimal       @default(0) @db.Decimal(10, 2) // kapıda ödeme ücreti
+  total               Decimal       @db.Decimal(10, 2)
+  customerNote        String?
+  adminNote           String?
+  trackingNumber      String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user            User?             @relation(fields: [userId], references: [id])
+  shippingAddress Address?          @relation("ShippingAddress", fields: [shippingAddressId], references: [id])
+  billingAddress  Address?          @relation("BillingAddress", fields: [billingAddressId], references: [id])
+  coupon          Coupon?           @relation(fields: [couponId], references: [id])
+  items           OrderItem[]
+  payments        Payment[]
+  shipments       Shipment[]
+  statusHistory   OrderStatusHistory[]
+  couponUsages    CouponUsage[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  productId    String
+  variantId    String?
+  productName  String   // snapshot
+  variantName  String?  // snapshot
+  sku          String?
+  quantity     Int
+  unitPrice    Decimal  @db.Decimal(10, 2)
+  totalPrice   Decimal  @db.Decimal(10, 2)
+  imageUrl     String?
+  createdAt    DateTime @default(now())
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_status_history")
+}
+
+enum OrderStatus {
+  PENDING           // Beklemede
+  PAYMENT_PENDING   // Ödeme Bekleniyor (Havale/EFT)
+  PAYMENT_RECEIVED  // Ödeme Alındı
+  PREPARING         // Hazırlanıyor
+  SHIPPED           // Kargoya Verildi
+  DELIVERED         // Teslim Edildi
+  CANCELLED         // İptal Edildi
+  RETURN_REQUESTED  // İade Talebi
+  RETURNED          // İade Edildi
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER  // Havale/EFT
+  CASH_ON_DELIVERY // Kapıda Ödeme
+  CREDIT_CARD    // Kredi/Banka Kartı (Shopier)
+}
+
+// =============================================
+// ÖDEME
+// =============================================
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  amount            Decimal       @db.Decimal(10, 2)
+  currency          String        @default("TRY")
+  providerPaymentId String?       // Shopier payment_id
+  providerConvId    String?       // platform_order_id (Shopier)
+  providerToken     String?       // Shopier token (rezerve alan)
+  rawResponse       Json?
+  errorMessage      String?
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order    Order        @relation(fields: [orderId], references: [id])
+  logs     PaymentLog[]
+
+  @@map("payments")
+}
+
+
+model PaymentLog {
+  id        String   @id @default(cuid())
+  paymentId String
+  event     String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("payment_logs")
+}
+
+// =============================================
+// KARGO
+// =============================================
+
+model Shipment {
+  id             String   @id @default(cuid())
+  orderId        String
+  carrier        String?
+  trackingNumber String?
+  trackingUrl    String?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("shipments")
+}
+
+// =============================================
+// BANKA HESAPLARI
+// =============================================
+
+model BankAccount {
+  id          String   @id @default(cuid())
+  bankName    String
+  accountName String
+  iban        String
+  branch      String?
+  description String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("bank_accounts")
+}
+
+// =============================================
+// MEDYA KÜTÜPHANESİ
+// =============================================
+
+model Media {
+  id           String    @id @default(cuid())
+  fileName     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  thumbUrl     String?
+  altText      String?
+  width        Int?
+  height       Int?
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+
+  productImages ProductImage[]
+
+  @@map("media")
+}
+
+// =============================================
+// BANNER
+// =============================================
+
+model Banner {
+  id          String     @id @default(cuid())
+  title       String?
+  subtitle    String?
+  description String?
+  imageUrl    String
+  mobileImageUrl String?
+  linkUrl     String?
+  buttonText  String?
+  position    BannerPosition @default(HOMEPAGE_HERO)
+  categoryId  String?
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  @@map("banners")
+}
+
+enum BannerPosition {
+  HOMEPAGE_HERO
+  HOMEPAGE_CAMPAIGN
+  CATEGORY_TOP
+  POPUP
+}
+
+// =============================================
+// ANA SAYFA BÖLÜMLER
+// =============================================
+
+model HomepageSection {
+  id          String              @id @default(cuid())
+  type        HomepageSectionType
+  title       String?
+  subtitle    String?
+  content     Json?              // esnek içerik alanı
+  isActive    Boolean            @default(true)
+  sortOrder   Int                @default(0)
+  updatedAt   DateTime           @updatedAt
+
+  @@map("homepage_sections")
+}
+
+enum HomepageSectionType {
+  ANNOUNCEMENT_BAR
+  HERO_SLIDER
+  FEATURED_CATEGORIES
+  NEW_ARRIVALS
+  BEST_SELLERS
+  DISCOUNTED_PRODUCTS
+  CAMPAIGN_BANNERS
+  LOOKBOOK
+  ABOUT_SNIPPET
+  TESTIMONIALS
+  INSTAGRAM_GALLERY
+  NEWSLETTER
+}
+
+// =============================================
+// STATİK SAYFALAR (CMS)
+// =============================================
+
+model StaticPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  content     String   @db.Text
+  metaTitle   String?
+  metaDesc    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("static_pages")
+}
+
+// =============================================
+// BLOG
+// =============================================
+
+model BlogCategory {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+
+  posts BlogPost[]
+
+  @@map("blog_categories")
+}
+
+model BlogPost {
+  id           String   @id @default(cuid())
+  title        String
+  slug         String   @unique
+  excerpt      String?
+  content      String   @db.Text
+  coverImage   String?
+  categoryId   String?
+  authorId     String?
+  isPublished  Boolean  @default(false)
+  publishedAt  DateTime?
+  metaTitle    String?
+  metaDesc     String?
+  viewCount    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  category BlogCategory? @relation(fields: [categoryId], references: [id])
+
+  @@map("blog_posts")
+}
+
+// =============================================
+// SİTE AYARLARI (key-value store)
+// =============================================
+
+model SiteSetting {
+  id        String          @id @default(cuid())
+  key       String          @unique
+  value     String?         @db.Text
+  type      SettingType     @default(TEXT)
+  group     SettingGroup    @default(GENERAL)
+  label     String?
+  updatedAt DateTime        @updatedAt
+
+  @@map("site_settings")
+}
+
+enum SettingType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  JSON
+  IMAGE
+  COLOR
+}
+
+enum SettingGroup {
+  GENERAL
+  APPEARANCE
+  CONTACT
+  SOCIAL
+  PAYMENT
+  SHIPPING
+  SEO
+  EMAIL
+}
+
+// =============================================
+// AKTİVİTE LOGLARI
+// =============================================
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entity     String?
+  entityId   String?
+  oldData    Json?
+  newData    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+// =============================================
+// İLETİŞİM MESAJLARI
+// =============================================
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  reply     String?  @db.Text
+  repliedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
+}

@@ -1,0 +1,113 @@
+version: "3.9"
+
+services:
+  # =============================================
+  # PostgreSQL Veritabanı
+  # =============================================
+  db:
+    image: postgres:15-alpine
+    container_name: heira_db_prod
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-heira_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-heira_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - heira_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-heira_user} -d ${DB_NAME:-heira_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # =============================================
+  # Next.js Uygulaması (Production)
+  # =============================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DATABASE_URL: ${DATABASE_URL}
+        NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+        NEXTAUTH_URL: ${NEXTAUTH_URL}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_APP_NAME: HİERA
+    container_name: hiera_app_prod
+    restart: always
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+      - NEXT_PUBLIC_APP_NAME=HİERA
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - SHOPIER_API_KEY=${SHOPIER_API_KEY}
+      - SHOPIER_API_SECRET=${SHOPIER_API_SECRET}
+      - SHOPIER_WEBSITE_INDEX=${SHOPIER_WEBSITE_INDEX:-1}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_SECURE=${SMTP_SECURE}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM=${SMTP_FROM}
+      - UPLOAD_DIR=/app/uploads
+      - NODE_ENV=production
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - heira_network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # =============================================
+  # Nginx Reverse Proxy
+  # =============================================
+  nginx:
+    image: nginx:alpine
+    container_name: heira_nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - certbot_data:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+      - uploads_data:/uploads:ro
+    networks:
+      - heira_network
+    depends_on:
+      - app
+
+  # =============================================
+  # Certbot (SSL)
+  # =============================================
+  certbot:
+    image: certbot/certbot
+    container_name: heira_certbot
+    volumes:
+      - certbot_data:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
+volumes:
+  postgres_data:
+  uploads_data:
+  certbot_data:
+  certbot_www:
+
+networks:
+  heira_network:
+    driver: bridge

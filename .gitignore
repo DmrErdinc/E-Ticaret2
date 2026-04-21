@@ -1,0 +1,62 @@
+# ─── Bağımlılıklar ────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Build çıktıları ──────────────────────────────────────────────────────────
+.next/
+out/
+dist/
+build/
+
+# ─── Ortam değişkenleri ──────────────────────────────────────────────────────
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ─── Yüklenen dosyalar (local dev) ───────────────────────────────────────────
+public/uploads/
+
+# ─── Log dosyaları ───────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ─── İşletim sistemi ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ─── IDE / Editor ────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ─── Geçici ve gereksiz dosyalar ─────────────────────────────────────────────
+*.zip
+*.rar
+*.7z
+save/
+backup/
+*.bak
+*.tmp
+
+# ─── Prisma ──────────────────────────────────────────────────────────────────
+# prisma/migrations/ dizinini paylaşmak istiyorsanız bu satırı yorum satırı yapın
+# prisma/migrations/
+
+# ─── Test ────────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+*.tsbuildinfo
+next-env.d.ts

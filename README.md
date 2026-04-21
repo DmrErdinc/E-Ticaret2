@@ -2,7 +2,7 @@
 
 Modern, ölçeklenebilir ve kullanıcı dostu bir e-ticaret platformu. Next.js 14, TypeScript, Prisma ve PostgreSQL ile geliştirilmiştir.
 
-## 🚀 Özellikler
+## 🚀 Özellikler:
 
 ### Müşteri Özellikleri
 - 🛍️ **Ürün Yönetimi**: Kategoriler, markalar, etiketler ve varyantlarla kapsamlı ürün kataloğu

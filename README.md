@@ -1,5 +1,16 @@
 # HİERA E-Ticaret Platformu
 
+
+## English project overview
+
+**Full-stack e-commerce · Next.js · TypeScript · PostgreSQL · Prisma**
+
+An e-commerce implementation with product variants, cart and order flows, payment integrations, coupons, content management and administrative reporting. Includes a documented Docker deployment setup.
+
+[Developer portfolio](https://github.com/DmrErdinc)
+
+---
+
 Modern, ölçeklenebilir ve kullanıcı dostu bir e-ticaret platformu. Next.js 14, TypeScript, Prisma ve PostgreSQL ile geliştirilmiştir.
 
 ## 🚀 Özellikler:
